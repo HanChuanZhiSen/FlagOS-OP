@@ -1,0 +1,20 @@
+mode=injected graph=CSR steps=300 batch=1024 seed=20261130 lr=0.001 n=70839 device=cuda:0
+command: python3 gowalla_train.py --mode injected --steps 300 --seed 20261130
+step    1 loss=0.693147 ms=1937.5 delivery_cum=3
+step   20 loss=0.693141 ms=26.4 delivery_cum=60
+step   40 loss=0.693127 ms=26.4 delivery_cum=120
+step   60 loss=0.693087 ms=26.4 delivery_cum=180
+step   80 loss=0.692962 ms=26.4 delivery_cum=240
+step  100 loss=0.692597 ms=26.4 delivery_cum=300
+step  120 loss=0.691731 ms=26.4 delivery_cum=360
+step  140 loss=0.690770 ms=26.4 delivery_cum=420
+step  160 loss=0.688825 ms=26.4 delivery_cum=480
+step  180 loss=0.686622 ms=26.4 delivery_cum=540
+step  200 loss=0.683444 ms=26.4 delivery_cum=600
+step  220 loss=0.682668 ms=26.4 delivery_cum=660
+step  240 loss=0.678256 ms=26.4 delivery_cum=720
+step  260 loss=0.675500 ms=26.5 delivery_cum=780
+step  280 loss=0.668361 ms=26.4 delivery_cum=840
+step  300 loss=0.668628 ms=26.5 delivery_cum=900
+eval: recall@20 ...
+final: recall@20=0.000000 precision@20=0.000000

@@ -1,0 +1,25 @@
+{
+ "mode": "baseline",
+ "graph": "COO(训练原生形态)",
+ "steps": 1,
+ "batch": 1024,
+ "seed": 20261130,
+ "loss_curve": [
+  {
+   "step": 1,
+   "loss": 0.6931469440460205,
+   "step_ms": 2030.439,
+   "delivery_hits_cum": 0
+  }
+ ],
+ "final_recall_at_20": 0.0,
+ "final_precision_at_20": 0.0,
+ "delivery_hits_cumulative": 0,
+ "delivery_hits_note": "baseline: 原生 COO 路径, 交付命中恒 0",
+ "train_wall_s": 2.04,
+ "peak_mb_train": 304.55,
+ "peak_mb_with_eval": 1936.11,
+ "peak_note": "峰值含图转换后的张量与参数常驻",
+ "command": "python3 gowalla_train.py --mode baseline --steps 1 --seed 20261130 --batch 1024",
+ "data_source": "LightGCN-PyTorch@947ca2b data/gowalla"
+}

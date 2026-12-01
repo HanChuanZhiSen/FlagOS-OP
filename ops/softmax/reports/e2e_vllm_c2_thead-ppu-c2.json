@@ -1,0 +1,265 @@
+{
+  "op": "softmax",
+  "profile": "thead-ppu-c2",
+  "consumer_type": "vllm-enginecore",
+  "tier": "C2-routing-boundary",
+  "dispatch_key": "CUDA",
+  "direct_call": "kernel.<op>_ppu_direct（基键直调, PR #59 机制）",
+  "platform": "thead-ppu",
+  "commit": "dd91c384823debfec93d52d077be31483e5997fa",
+  "collected_at": "2026-12-01T02:44:02Z",
+  "models": {
+    "tiny-llama": {
+      "path": "/tmp/flagos_tiny_llama",
+      "engine_worker_hits": 4,
+      "generation_window_hits": 0,
+      "output_match": true,
+      "tokens_baseline": [
+        [
+          7,
+          21,
+          1,
+          18,
+          10,
+          23,
+          21,
+          1,
+          18,
+          14,
+          1,
+          18,
+          14,
+          1,
+          18,
+          14
+        ],
+        [
+          4,
+          7,
+          21,
+          7,
+          21,
+          7,
+          21,
+          7,
+          21,
+          21,
+          21,
+          21,
+          21,
+          21,
+          21,
+          21
+        ]
+      ],
+      "tokens_injected": [
+        [
+          7,
+          21,
+          1,
+          18,
+          10,
+          23,
+          21,
+          1,
+          18,
+          14,
+          1,
+          18,
+          14,
+          1,
+          18,
+          14
+        ],
+        [
+          4,
+          7,
+          21,
+          7,
+          21,
+          7,
+          21,
+          7,
+          21,
+          21,
+          21,
+          21,
+          21,
+          21,
+          21,
+          21
+        ]
+      ],
+      "latency_s": {
+        "base": 0.2717,
+        "inj": 0.3377
+      }
+    },
+    "tiny-gpt2": {
+      "path": "/tmp/flagos_tiny_gpt2",
+      "engine_worker_hits": 4,
+      "generation_window_hits": 0,
+      "output_match": true,
+      "tokens_baseline": [
+        [
+          8,
+          8,
+          8,
+          8,
+          8,
+          8,
+          8,
+          8,
+          8,
+          8,
+          8,
+          8,
+          8,
+          8,
+          8,
+          8
+        ],
+        [
+          11,
+          11,
+          11,
+          11,
+          11,
+          11,
+          11,
+          11,
+          11,
+          11,
+          11,
+          11,
+          11,
+          11,
+          11,
+          11
+        ]
+      ],
+      "tokens_injected": [
+        [
+          8,
+          8,
+          8,
+          8,
+          8,
+          8,
+          8,
+          8,
+          8,
+          8,
+          8,
+          8,
+          8,
+          8,
+          8,
+          8
+        ],
+        [
+          11,
+          11,
+          11,
+          11,
+          11,
+          11,
+          11,
+          11,
+          11,
+          11,
+          11,
+          11,
+          11,
+          11,
+          11,
+          11
+        ]
+      ],
+      "latency_s": {
+        "base": 0.2717,
+        "inj": 0.4448
+      }
+    }
+  },
+  "hit_attribution": {
+    "note": "按 PID 与窗口三段拆分（warmup_init < 生成窗口 ≤ post_gen）; runner 主进程（runner_probe 桶）为 harness 编排/引擎内探针命中, 不计入引擎消费",
+    "by_pid": {
+      "tiny-llama": {
+        "363727": {
+          "warmup_init": 0,
+          "generation": 0,
+          "post_gen": 0,
+          "runner_probe": 0,
+          "total": 0
+        },
+        "364017": {
+          "warmup_init": 0,
+          "generation": 0,
+          "post_gen": 0,
+          "runner_probe": 0,
+          "total": 0
+        },
+        "364018": {
+          "warmup_init": 4,
+          "generation": 0,
+          "post_gen": 0,
+          "runner_probe": 0,
+          "total": 4
+        },
+        "364513": {
+          "warmup_init": 0,
+          "generation": 0,
+          "post_gen": 0,
+          "runner_probe": 0,
+          "total": 0
+        }
+      },
+      "tiny-gpt2": {
+        "365764": {
+          "warmup_init": 0,
+          "generation": 0,
+          "post_gen": 0,
+          "runner_probe": 0,
+          "total": 0
+        },
+        "366064": {
+          "warmup_init": 0,
+          "generation": 0,
+          "post_gen": 0,
+          "runner_probe": 0,
+          "total": 0
+        },
+        "366065": {
+          "warmup_init": 4,
+          "generation": 0,
+          "post_gen": 0,
+          "runner_probe": 0,
+          "total": 4
+        },
+        "366554": {
+          "warmup_init": 0,
+          "generation": 0,
+          "post_gen": 0,
+          "runner_probe": 0,
+          "total": 0
+        }
+      }
+    }
+  },
+  "engine_probe": null,
+  "verdict": {
+    "status": "PASS",
+    "failures": [],
+    "warnings": [],
+    "routing_boundary": true
+  },
+  "assertions": {
+    "tokens_match_both_models": true,
+    "worker_engine_hits_gt_0": false,
+    "probe_bitwise_match": true,
+    "evidence_complete": true
+  },
+  "status": "PASS",
+  "date": "2026-12-01"
+}

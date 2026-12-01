@@ -24,6 +24,7 @@
 schema: 1
 updated: 2026-12-01
 
+
 target_scope:
   vendor_family_count: 6
   interpretation: 目标范围是六个厂商平台家族；当前仓库是增量子集，不是完整矩阵。
@@ -88,6 +89,21 @@ operator_groups:
     kind: foundation
     rank: 5
     description: 覆盖单元素 tensor 转 Python 标量的路径，包括公开 item API 底层的私有 ATen 原语。
+  dense-compute:
+    title: 稠密计算
+    kind: foundation
+    rank: 6
+    description: >-
+      台账「稠密计算与基础算子」组（issue #55, P0-1124）: linear /
+      layer_norm 家族 / matmul / softmax 家族 / gelu，平头哥真武 810E
+      适配与端到端交付。
+  sparse:
+    title: 稀疏计算
+    kind: foundation
+    rank: 7
+    description: >-
+      台账「稀疏组」（issue #57, P1-1124）: CSR SpMM（aten::_sparse_mm），
+      Torch-FL + FlagScale Gowalla 训练链路消费。
 
 operators:
   - name: sdpa
@@ -543,6 +559,276 @@ operators:
           - profile: p800-kunlunxin
             level: C1
             basis: framework_level 基线/注入双跑，应用式前向消费 _local_scalar_dense 并对拍
+
+
+  - name: linear
+    directory: linear
+    route: A1 · native 委托
+    group: dense-compute
+    purpose: aten::linear（affine 变换, 台账调用 74,944 次/427 模型）。
+    key_result: PPU 原生复用 err 0.0/1.5e-5；TFLOPS 133（4096³ fp16）。
+    evidence: C2
+    evidence_basis: "C1 口径: 三层测试 + mini consumer 双跑（thead-ppu dev 栈,
+      2026-11-25/26）。C2 口径: 真实 vLLM EngineCore 双跑 2026-11-28
+      （thead-ppu-c2 锁定栈, A1 基键 CUDA 直调注入——inference_mode 下
+      AutogradCUDA 零命中（known-issues #19.3）, 基键直调机制见各 kernel
+      <op>_ppu_direct docstring 与 ops/<op>/PLATFORM.md）; tiny-Llama +
+      tiny-GPT-2 双 consumer 引擎前向消费, 注入前后 token 逐位一致;
+      逐算子命中与断言见路径。"
+    evidence_paths:
+      - ops/linear/reports/e2e_vllm_c2_thead-ppu-c2.json
+    platforms:
+      thead:
+        profiles: [thead-ppu, thead-ppu-c2]
+        implementation: native 委托（AutogradCUDA + CUDA redispatch）
+        evidence:
+          - profile: thead-ppu
+            level: C1
+            basis: kernel/op/framework 三层测试全绿 + framework_level mini consumer 基线/注入双跑（真机 PPU-ZW810E 卡6, 2026-11-25/26, 探针 probes/thead_dense_p0_probe.json）
+          - profile: thead-ppu-c2
+            level: C2
+            basis: 真实 vLLM EngineCore 双跑 2026-11-28（thead-ppu-c2 锁定栈
+              flagrelease_ppu_vllm024_gems_540:1012, A1 基键 CUDA 直调注入;
+              tiny-Llama + tiny-GPT-2 双 consumer）, 注入前后 token 逐位一致,
+              引擎前向命中 tiny-Llama 171 + tiny-GPT-2 171
+            consumer: vllm-enginecore
+            status: PASS
+            report: ops/linear/reports/e2e_vllm_c2_thead-ppu-c2.json
+  - name: layer_norm
+    directory: layer_norm
+    route: A1 · native 委托
+    group: dense-compute
+    purpose: aten::layer_norm 公开 API（台账 13,668 次/325 模型）。
+    key_result: PPU 原生复用 fp16 err=0.0；1.75 TB/s。
+    evidence: C2
+    evidence_basis: "C1 口径: 三层测试 + mini consumer 双跑（thead-ppu dev 栈,
+      2026-11-25/26）。C2 口径: 真实 vLLM EngineCore 双跑 2026-11-28
+      （thead-ppu-c2 锁定栈, A1 基键 CUDA 直调注入——inference_mode 下
+      AutogradCUDA 零命中（known-issues #19.3）, 基键直调机制见各 kernel
+      <op>_ppu_direct docstring 与 ops/<op>/PLATFORM.md）; tiny-Llama +
+      tiny-GPT-2 双 consumer 引擎前向消费, 注入前后 token 逐位一致;
+      逐算子命中与断言见路径。"
+    evidence_paths:
+      - ops/layer_norm/reports/e2e_vllm_c2_thead-ppu-c2.json
+    platforms:
+      thead:
+        profiles: [thead-ppu, thead-ppu-c2]
+        implementation: native 委托（AutogradCUDA + 自带反向）
+        evidence:
+          - profile: thead-ppu
+            level: C1
+            basis: kernel/op/framework 三层测试全绿 + framework_level mini consumer 基线/注入双跑（真机 PPU-ZW810E 卡6, 2026-11-25/26, 探针 probes/thead_dense_p0_probe.json）
+          - profile: thead-ppu-c2
+            level: C2
+            basis: 真实 vLLM EngineCore 双跑 2026-11-28（thead-ppu-c2 锁定栈
+              flagrelease_ppu_vllm024_gems_540:1012, A1 基键 CUDA 直调注入;
+              tiny-Llama + tiny-GPT-2 双 consumer）, 注入前后 token 逐位一致,
+              引擎前向命中 tiny-GPT-2 95（layer_norm 直调 → native_layer_norm.out 成对链路）
+            consumer: vllm-enginecore
+            status: PASS
+            report: ops/layer_norm/reports/e2e_vllm_c2_thead-ppu-c2.json
+  - name: native_layer_norm
+    directory: native_layer_norm
+    route: A1 · native 委托
+    group: dense-compute
+    purpose: aten::native_layer_norm 原语（台账 13,593 次; 与 layer_norm 配对验证）。
+    key_result: 3 返回值对拍；mean/rstd keepdim 形状平台分化如实登记。
+    evidence: C2
+    evidence_basis: "C1 口径: 三层测试 + mini consumer 双跑（thead-ppu dev 栈,
+      2026-11-25/26）。C2 口径: 真实 vLLM EngineCore 双跑 2026-11-28
+      （thead-ppu-c2 锁定栈, A1 基键 CUDA 直调注入——inference_mode 下
+      AutogradCUDA 零命中（known-issues #19.3）, 基键直调机制见各 kernel
+      <op>_ppu_direct docstring 与 ops/<op>/PLATFORM.md）; tiny-Llama +
+      tiny-GPT-2 双 consumer 引擎前向消费, 注入前后 token 逐位一致;
+      逐算子命中与断言见路径。"
+    evidence_paths:
+      - ops/native_layer_norm/reports/e2e_vllm_c2_thead-ppu-c2.json
+    platforms:
+      thead:
+        profiles: [thead-ppu, thead-ppu-c2]
+        implementation: native 委托（native_layer_norm_backward 反向）
+        evidence:
+          - profile: thead-ppu
+            level: C1
+            basis: kernel/op/framework 三层测试全绿 + framework_level mini consumer 基线/注入双跑（真机 PPU-ZW810E 卡6, 2026-11-25/26, 探针 probes/thead_dense_p0_probe.json）
+          - profile: thead-ppu-c2
+            level: C2
+            basis: 真实 vLLM EngineCore 双跑 2026-11-28（thead-ppu-c2 锁定栈
+              flagrelease_ppu_vllm024_gems_540:1012, A1 基键 CUDA 直调注入;
+              tiny-Llama + tiny-GPT-2 双 consumer）, 注入前后 token 逐位一致,
+              引擎前向命中 tiny-GPT-2 95（layer_norm 直调显式 .out 成对计数）
+            consumer: vllm-enginecore
+            status: PASS
+            report: ops/native_layer_norm/reports/e2e_vllm_c2_thead-ppu-c2.json
+  - name: matmul
+    directory: matmul
+    route: A1 · native 委托
+    group: dense-compute
+    purpose: aten::matmul（台账 41,595 次/285 模型; 公共骨架, PPU 首交付）。
+    key_result: 8 形态×3 dtype 5e-2 rel 内；132 TFLOPS；分形态反向 grad diff=0。
+    evidence: C2
+    evidence_basis: "C1 口径: 三层测试 + mini consumer 双跑（thead-ppu dev 栈,
+      2026-11-25/26）。C2-routing-boundary 口径: 真实 vLLM EngineCore
+      双跑 2026-11-28/30（引擎内定向探针; 生成/探针窗口分开归因,
+      引擎前向无 aten::matmul 自然消费点——评审 2026-11-30 第 2 点）;
+      原 C2 文案: 真实 vLLM EngineCore 双跑 2026-11-28
+      （thead-ppu-c2 锁定栈, A1 基键 CUDA 直调注入——inference_mode 下
+      AutogradCUDA 零命中（known-issues #19.3）, 基键直调机制见各 kernel
+      <op>_ppu_direct docstring 与 ops/<op>/PLATFORM.md）; tiny-Llama +
+      tiny-GPT-2 双 consumer 引擎前向消费, 注入前后 token 逐位一致;
+      逐算子命中与断言见路径。"
+    evidence_paths:
+      - ops/matmul/reports/e2e_vllm_c2_thead-ppu-c2.json
+    platforms:
+      thead:
+        profiles: [thead-ppu, thead-ppu-c2]
+        implementation: native 委托（分形态组合反向）
+        evidence:
+          - profile: thead-ppu
+            level: C1
+            basis: kernel/op/framework 三层测试全绿 + framework_level mini consumer 基线/注入双跑（真机 PPU-ZW810E 卡6, 2026-11-25/26, 探针 probes/thead_dense_p0_probe.json）
+          - profile: thead-ppu-c2
+            level: C2-routing-boundary
+            basis: 真实 vLLM EngineCore 双跑 2026-11-28/30（thead-ppu-c2 锁定栈,
+              A1 基键 CUDA 直调注入; tiny-Llama + tiny-GPT-2 双 consumer）,
+              注入前后 token 逐位一致。**C2-routing-boundary 口径**：引擎前向
+              不自然消费 aten::matmul（注意力经 vendor 后端路由, 线性层走
+              aten::linear）→ 证据为引擎内定向消费探针（真实激活形态,
+              baseline/injected 逐位对照, 生成/探针窗口分开归因）; 完整 C2
+              待模型前向实际消费 aten::matmul 的用例（手工 attention
+              consumer, 附 worker 命中与输出对照）
+            consumer: vllm-enginecore
+            status: PASS
+            report: ops/matmul/reports/e2e_vllm_c2_thead-ppu-c2.json
+  - name: softmax
+    directory: softmax
+    route: A1 · native 委托
+    group: dense-compute
+    purpose: aten::softmax 公开 API（台账 1,598 次/109 模型）。
+    key_result: 公开 API err=0.0；重载集 int/Dimname/int_out（无 int_dtype）绑定结论。
+    evidence: C2
+    evidence_basis: "C1 口径: 三层测试 + mini consumer 双跑（thead-ppu dev 栈,
+      2026-11-25/26）。C2 口径: 真实 vLLM EngineCore 双跑 2026-11-28
+      （thead-ppu-c2 锁定栈, A1 基键 CUDA 直调注入——inference_mode 下
+      AutogradCUDA 零命中（known-issues #19.3）, 基键直调机制见各 kernel
+      <op>_ppu_direct docstring 与 ops/<op>/PLATFORM.md）; tiny-Llama +
+      tiny-GPT-2 双 consumer 引擎前向消费, 注入前后 token 逐位一致;
+      逐算子命中与断言见路径。"
+    evidence_paths:
+      - ops/softmax/reports/e2e_vllm_c2_thead-ppu-c2.json
+    platforms:
+      thead:
+        profiles: [thead-ppu, thead-ppu-c2]
+        implementation: native 委托（softmax.int 重载 + 解析反向）
+        evidence:
+          - profile: thead-ppu
+            level: C1
+            basis: kernel/op/framework 三层测试全绿 + framework_level mini consumer 基线/注入双跑（真机 PPU-ZW810E 卡6, 2026-11-25/26, 探针 probes/thead_dense_p0_probe.json）
+          - profile: thead-ppu-c2
+            level: C2-routing-boundary
+            basis: 真实 vLLM EngineCore 双跑 2026-11-28/30（thead-ppu-c2 锁定栈,
+              A1 基键 CUDA 直调注入; tiny-Llama + tiny-GPT-2 双 consumer）,
+              注入前后 token 逐位一致。**C2-routing-boundary 口径（评审
+              2026-11-30 第二轮第 1 点：完整 C2 必须有生成命中）**：引擎
+              前向命中位于 **warmup 前向**（EngineCore worker, 真实张量,
+              tiny-Llama 4 + tiny-GPT-2 4; vLLM v1 采样路径
+              gumbel/log_softmax 不经 aten::softmax——贪心与有种子温度采样
+              均无生成命中, 窗口三段归因如实记录）; 完整 C2 待生成阶段真实
+              消费 softmax 的 consumer（如 spec-decode rejection sampler）
+            consumer: vllm-enginecore
+            status: PASS
+            report: ops/softmax/reports/e2e_vllm_c2_thead-ppu-c2.json
+  - name: _softmax
+    directory: _softmax
+    route: A1 · native 委托
+    group: dense-compute
+    purpose: aten::_softmax 私有原语（与 softmax 配对; h2f 边界取证）。
+    key_result: err=0.0；h2f 仅 Half（平台边界）, 其余 dtype fp32 域回退。
+    evidence: C2
+    evidence_basis: "C1 口径: 三层测试 + mini consumer 双跑（thead-ppu dev 栈,
+      2026-11-25/26）。C2-routing-boundary 口径（评审 2026-11-30
+      第二轮: 完整 C2 必须有生成命中——引擎消费位于 warmup 前向,
+      生成窗口命中 0 如实归因）: 真实 vLLM EngineCore 双跑
+      2026-11-28/30
+      （thead-ppu-c2 锁定栈, A1 基键 CUDA 直调注入——inference_mode 下
+      AutogradCUDA 零命中（known-issues #19.3）, 基键直调机制见各 kernel
+      <op>_ppu_direct docstring 与 ops/<op>/PLATFORM.md）; tiny-Llama +
+      tiny-GPT-2 双 consumer 引擎前向消费, 注入前后 token 逐位一致;
+      逐算子命中与断言见路径。"
+    evidence_paths:
+      - ops/_softmax/reports/e2e_vllm_c2_thead-ppu-c2.json
+    platforms:
+      thead:
+        profiles: [thead-ppu, thead-ppu-c2]
+        implementation: native 委托（原语 + 解析反向）
+        evidence:
+          - profile: thead-ppu
+            level: C1
+            basis: kernel/op/framework 三层测试全绿 + framework_level mini consumer 基线/注入双跑（真机 PPU-ZW810E 卡6, 2026-11-25/26, 探针 probes/thead_dense_p0_probe.json）
+          - profile: thead-ppu-c2
+            level: C2-routing-boundary
+            basis: 真实 vLLM EngineCore 双跑 2026-11-28/30（thead-ppu-c2 锁定栈,
+              A1 基键 CUDA 直调注入; tiny-Llama + tiny-GPT-2 双 consumer）,
+              注入前后 token 逐位一致。**C2-routing-boundary 口径（评审
+              2026-11-30 第二轮第 1 点：完整 C2 必须有生成命中）**：引擎
+              前向命中位于 **warmup 前向**（EngineCore worker, 真实张量,
+              tiny-Llama 4 + tiny-GPT-2 4（softmax 直调显式 .out 成对计数）; vLLM v1 采样路径
+              gumbel/log_softmax 不经 aten::softmax——贪心与有种子温度采样
+              均无生成命中, 窗口三段归因如实记录）; 完整 C2 待生成阶段真实
+              消费 softmax 的 consumer（如 spec-decode rejection sampler）
+            consumer: vllm-enginecore
+            status: PASS
+            report: ops/_softmax/reports/e2e_vllm_c2_thead-ppu-c2.json
+  - name: gelu
+    directory: gelu
+    route: A1 · Triton
+    group: dense-compute
+    purpose: aten::gelu（none/tanh 双模式 + backward; FlagFix #5867 迁移记录）。
+    key_result: 自研 Triton 1.088x 原生（2.05 TB/s）；解析反向 err<1e-5；恒等消费 8 次。
+    evidence: C2
+    evidence_basis: "C1 口径: 三层测试 + mini consumer 双跑（thead-ppu dev 栈,
+      2026-11-25/26）。C2 口径: 真实 vLLM EngineCore 双跑 2026-11-28
+      （thead-ppu-c2 锁定栈, A1 基键 CUDA 直调注入——inference_mode 下
+      AutogradCUDA 零命中（known-issues #19.3）, 基键直调机制见各 kernel
+      <op>_ppu_direct docstring 与 ops/<op>/PLATFORM.md）; tiny-Llama +
+      tiny-GPT-2 双 consumer 引擎前向消费, 注入前后 token 逐位一致;
+      逐算子命中与断言见路径。"
+    evidence_paths:
+      - ops/gelu/reports/e2e_vllm_c2_thead-ppu-c2.json
+    platforms:
+      thead:
+        profiles: [thead-ppu, thead-ppu-c2]
+        implementation: Triton 自研（#11/#15 防护 + geluFIX 写法规约）
+        evidence:
+          - profile: thead-ppu
+            level: C1
+            basis: kernel/op/framework 三层测试全绿 + framework_level mini consumer 基线/注入双跑（真机 PPU-ZW810E 卡6, 2026-11-25/26, 探针 probes/thead_dense_p0_probe.json）
+          - profile: thead-ppu-c2
+            level: C2
+            basis: 真实 vLLM EngineCore 双跑 2026-11-28（thead-ppu-c2 锁定栈
+              flagrelease_ppu_vllm024_gems_540:1012, A1 基键 CUDA 直调注入;
+              tiny-Llama + tiny-GPT-2 双 consumer）, 注入前后 token 逐位一致,
+              引擎前向命中 tiny-GPT-2 38
+            consumer: vllm-enginecore
+            status: PASS
+            report: ops/gelu/reports/e2e_vllm_c2_thead-ppu-c2.json
+
+  - name: spmm
+    directory: spmm
+    group: sparse
+    route: A1 · index_add 组合
+    purpose: CSR SpMM（aten::_sparse_mm; torch.sparse.mm 入口; issue #57）。
+    key_result: 原生 cusparse 缺口实锤（冷进程失败/fp16 缺口/C++ abort）→
+      index_add 组合自建；fp64 独立判卷 7.6e-3；GCN 消费 8 次。
+    evidence: C1
+    platforms:
+      thead:
+        profiles: [thead-ppu]
+        implementation: index_add 组合自建（COO gather + fp32 累加）
+        evidence:
+          - profile: thead-ppu
+            level: C1
+            basis: kernel/op/framework 三层测试全绿 + framework_level mini consumer 基线/注入双跑（真机 PPU-ZW810E 卡6, 2026-11-25/26, 探针 probes/thead_dense_p0_probe.json）
 
 registration_contracts:
   cambricon-foundation:

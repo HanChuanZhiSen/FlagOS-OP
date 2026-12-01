@@ -1,0 +1,40 @@
+{
+ "meta": {
+  "layout": "csr",
+  "shape": [
+   70839,
+   70839
+  ],
+  "nnz": 1620256,
+  "crow_dtype": "torch.int64",
+  "col_dtype": "torch.int64",
+  "values_dtype": "torch.float32",
+  "dense_dtype": "torch.float32",
+  "dense_shape": [
+   70839,
+   64
+  ],
+  "source": "gusye1234/LightGCN-PyTorch@947ca2b data/gowalla/s_pre_adj_mat.npz\uff08\u8bad\u7ec3\u5b9e\u9645\u52a0\u8f7d\u7684\u5f52\u4e00\u5316\u90bb\u63a5\uff09"
+ },
+ "mode": "injected",
+ "ok": true,
+ "out_shape": [
+  70839,
+  64
+ ],
+ "sample": [
+  [
+   0.2177790254354477,
+   -0.17085985839366913,
+   0.15494948625564575,
+   0.21585281193256378
+  ],
+  [
+   0.08029813319444656,
+   -0.08631092309951782,
+   -0.06929794698953629,
+   0.15221084654331207
+  ]
+ ],
+ "delivery_hits": "\u89c1 A1_SPMM_COUNT_FILE \u8ba1\u6570\u6587\u4ef6"
+}

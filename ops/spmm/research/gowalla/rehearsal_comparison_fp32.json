@@ -1,0 +1,60 @@
+{
+ "mode_pair": "injected vs native（CSR 交付实现 vs 原生）",
+ "graph": {
+  "layout": "csr",
+  "shape": [
+   70839,
+   70839
+  ],
+  "nnz": 1620256,
+  "crow_dtype": "torch.int64",
+  "col_dtype": "torch.int64",
+  "values_dtype": "torch.float32",
+  "source": "LightGCN-PyTorch@947ca2b data/gowalla/s_pre_adj_mat.npz（训练实际加载的归一化邻接）",
+  "data_sha256": {
+   "s_pre_adj_mat.npz": "b0e240e3af7b153501125f99ef1ee1608767e19430891acfd6e57ae21ff45d0b",
+   "train.txt": "7244696fdeb23911319cf7b689f2e15a3c4c92549c873a5677b44e3f13cc3e62",
+   "user_list.txt": "5344c4d0deef610e1f148f23ad216a0db03b36f88834cd39a06786a672c5f5a1",
+   "item_list.txt": "6b186f92890cc3f0c15a6dae5d6285f125a302bb8c5ea0cd9a16cf9c16347139"
+  }
+ },
+ "outputs": {
+  "native": {
+   "shape": [
+    70839,
+    64
+   ],
+   "dtype": "torch.float32"
+  },
+  "coo": {
+   "shape": [
+    70839,
+    64
+   ],
+   "dtype": "torch.float32"
+  },
+  "injected": {
+   "shape": [
+    70839,
+    64
+   ],
+   "dtype": "torch.float32"
+  }
+ },
+ "metrics": {
+  "max_abs_err": 6.854534149169922e-07,
+  "max_ref_abs": 1.4008173942565918,
+  "relative_linf_err": 4.893238888433133e-07,
+  "coo_vs_native_bitwise": true,
+  "coo_vs_native_max_abs_err": 0.0
+ },
+ "tolerance": "GEMM 档 rel 5e-2（docs/acceptance.md）——fp32 累加序噪声预期 ≪ 容差",
+ "environment": {
+  "device": "PPU-ZW810E",
+  "torch": "2.11.0",
+  "commit": "bc681212e8b28490d478b31960b5080405b09f25",
+  "seed": 20261130,
+  "command": "python3 gowalla_rehearsal.py run --mode {native,coo,injected} --dtype fp32 && python3 gowalla_rehearsal.py compare --dtype fp32",
+  "collected_at": "2026-12-01T06:52:52Z"
+ }
+}

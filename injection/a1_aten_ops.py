@@ -66,6 +66,22 @@ def _load_isolated(root: Path, op: str):
                 importlib.import_module(sub)
             except Exception:
                 pass
+        # 预导入 kernel 包下全部子模块（thead-ppu 七算子的 kernel 是
+        # kernel.thead_ppu, 不在上面的固定清单里——而 register_a1 返回后
+        # opd 已从 sys.path 移除, 首次调用时的裸名 ``from kernel.thead_ppu
+        # import ...`` 会 ModuleNotFoundError（C2 注入实证 2026-11-28）。
+        # 通用枚举, 新平台 kernel 子模块无需改此清单。
+        try:
+            import pkgutil
+            kernel_pkg = sys.modules.get("kernel")
+            if kernel_pkg is not None and hasattr(kernel_pkg, "__path__"):
+                for m in pkgutil.iter_modules(kernel_pkg.__path__):
+                    try:
+                        importlib.import_module(f"kernel.{m.name}")
+                    except Exception:
+                        pass
+        except Exception:
+            pass
         saved = {n: sys.modules[n] for n in list(sys.modules)
                  if n == "kernel" or n.startswith("kernel.")}
     except Exception:
@@ -267,6 +283,9 @@ def register_all(dispatch_key: str = "PrivateUse1",
             if _impl and accepts("impl"):
                 kwargs["impl"] = _impl
                 impl_applied = True
+            platform = os.environ.get("A1_PLATFORM") or None
+            if platform and accepts("platform"):
+                kwargs["platform"] = platform
             libs = mod.register_a1(dispatch_key, **kwargs)
             _REG_INFO[op] = {
                 "impl_requested": _impl,

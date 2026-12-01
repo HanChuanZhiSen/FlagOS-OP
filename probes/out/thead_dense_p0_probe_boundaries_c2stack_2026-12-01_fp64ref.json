@@ -1,0 +1,120 @@
+{
+  "device": "cuda:14",
+  "device_name": "PPU-ZW810E",
+  "torch": "2.11.0",
+  "items": {
+    "efficient_attention_boundaries": {
+      "note": "boundary evidence item — run on PPU hardware; separate from 'efficient_attention' evidence batch",
+      "schema": "aten::_efficient_attention_forward(Tensor query, Tensor key, Tensor value, Tensor? bias, Tensor? cu_seqlens_q, Tensor? cu_seqlens_k, SymInt? max_seqlen_q, SymInt? max_seqlen_k, float dropout_p, int custom_mask_type, bool compute_log_sumexp=False, *, float? scale=None, Tensor? seqlen_k=None, int? window_size=None) -> (Tensor output, Tensor logsumexp, Tensor philox_seed, Tensor philox_offset, SymInt max_seqlen_batch_q, SymInt max_seqlen_batch_k)",
+      "op_exists": true,
+      "packed_cu_seqlens": {
+        "ok": true,
+        "seq_lens": [
+          63,
+          31,
+          30
+        ],
+        "out_shape": [
+          1,
+          4,
+          124,
+          32
+        ],
+        "err_vs_per_seq_sdpa": 0.00048172473907470703,
+        "lse_shape": [
+          3,
+          4,
+          64
+        ],
+        "max_seqlen": [
+          63,
+          63
+        ],
+        "max_seqlen_expected": 63
+      },
+      "custom_mask_causal_1": {
+        "ok": true,
+        "err_vs_sdpa_causal": 0.001085042953491211,
+        "max_seqlen": [
+          64,
+          64
+        ]
+      },
+      "custom_mask_bottom_right_2": {
+        "ok": true,
+        "err_vs_sdpa_causal": 0.001085042953491211,
+        "max_seqlen": [
+          64,
+          64
+        ]
+      },
+      "dropout_p01": {
+        "ok": true,
+        "n_returns": 6,
+        "philox_seed_dtype": "torch.int64",
+        "philox_offset_dtype": "torch.int64",
+        "philox_shapes": [
+          [],
+          []
+        ],
+        "philox_nonzero": true,
+        "output_finite": true,
+        "output_changes_across_calls": true,
+        "lse_err_vs_no_dropout": 0.0,
+        "output_err_vs_sdpa_nodrop": 0.8737491369247437
+      },
+      "window_size": {
+        "schema_window": "int?",
+        "matrix": {
+          "mask0_w8": {
+            "accepted": true,
+            "output_identical_to_same_mask_no_window": true,
+            "err_vs_band_causal_w": 2.96136474609375
+          },
+          "mask0_w32": {
+            "accepted": true,
+            "output_identical_to_same_mask_no_window": true,
+            "err_vs_band_causal_w": 2.96136474609375
+          },
+          "mask0_wnone": {
+            "accepted": true,
+            "output_identical_to_same_mask_no_window": true
+          },
+          "mask1_w8": {
+            "accepted": true,
+            "output_identical_to_same_mask_no_window": true,
+            "err_vs_band_causal_w": 2.052004646448781
+          },
+          "mask1_w32": {
+            "accepted": true,
+            "output_identical_to_same_mask_no_window": true,
+            "err_vs_band_causal_w": 0.7280496211652225
+          },
+          "mask1_wnone": {
+            "accepted": true,
+            "output_identical_to_same_mask_no_window": true
+          },
+          "mask2_w8": {
+            "accepted": true,
+            "output_identical_to_same_mask_no_window": true,
+            "err_vs_band_causal_w": 2.052004646448781
+          },
+          "mask2_w32": {
+            "accepted": true,
+            "output_identical_to_same_mask_no_window": true,
+            "err_vs_band_causal_w": 0.7280496211652225
+          },
+          "mask2_wnone": {
+            "accepted": true,
+            "output_identical_to_same_mask_no_window": true
+          }
+        },
+        "note": "正窗口按上游实现约束与 causal mask(1/2) 配合实测; 若 mask=1/2 下 window 输出与同 mask 无窗口逐位相同且带状参考误差 O(1) → 参数静默忽略（窗口未实现）; 若与带状参考一致 → 窗口能力覆盖"
+      },
+      "bias_bh_causal": {
+        "ok": true,
+        "err_vs_fp64_masked_ref": 0.0009765625
+      }
+    }
+  }
+}

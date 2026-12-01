@@ -1,0 +1,5 @@
+mode=baseline graph=COO steps=1 batch=1024 seed=20261130 lr=0.001 n=70839 device=cuda:0
+command: python3 gowalla_train.py --mode baseline --steps 1 --seed 20261130
+step    1 loss=0.693147 ms=2030.4 delivery_cum=0
+eval: recall@20 ...
+final: recall@20=0.000000 precision@20=0.000000 raw_hits=0 eval_users=29858 gt_total=217242

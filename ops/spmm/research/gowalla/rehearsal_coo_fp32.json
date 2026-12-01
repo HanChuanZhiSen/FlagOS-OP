@@ -1,0 +1,39 @@
+{
+ "meta": {
+  "layout": "csr",
+  "shape": [
+   70839,
+   70839
+  ],
+  "nnz": 1620256,
+  "crow_dtype": "torch.int64",
+  "col_dtype": "torch.int64",
+  "values_dtype": "torch.float32",
+  "dense_dtype": "torch.float32",
+  "dense_shape": [
+   70839,
+   64
+  ],
+  "source": "gusye1234/LightGCN-PyTorch@947ca2b data/gowalla/s_pre_adj_mat.npz\uff08\u8bad\u7ec3\u5b9e\u9645\u52a0\u8f7d\u7684\u5f52\u4e00\u5316\u90bb\u63a5\uff09"
+ },
+ "mode": "coo",
+ "ok": true,
+ "out_shape": [
+  70839,
+  64
+ ],
+ "sample": [
+  [
+   0.21777905523777008,
+   -0.17085987329483032,
+   0.15494951605796814,
+   0.2158527672290802
+  ],
+  [
+   0.08029812574386597,
+   -0.08631087839603424,
+   -0.0692979171872139,
+   0.15221081674098969
+  ]
+ ]
+}

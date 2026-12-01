@@ -1,0 +1,8 @@
+# 数据与输出本地产物（来源与 sha256 见 README / rehearsal_comparison_*.json）
+train.txt
+user_list.txt
+item_list.txt
+s_pre_adj_mat.npz
+s_adj_mat.npz
+results/
+count_*
